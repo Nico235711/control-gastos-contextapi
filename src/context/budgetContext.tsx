@@ -13,6 +13,9 @@ export const BudgetProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     localStorage.setItem("budget", JSON.stringify(state.budget))
   }, [state.budget]);
+  useEffect(() => {
+    localStorage.setItem("expenses", JSON.stringify(state.expenses))
+  }, [state.expenses]);
 
   const value = {
     state,
