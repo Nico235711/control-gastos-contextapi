@@ -1,4 +1,4 @@
-import { Fragment, useState, type ChangeEvent, type SubmitEvent } from "react";
+import { Fragment, useEffect, useState, type ChangeEvent, type SubmitEvent } from "react";
 import { PlusCircleIcon } from "@heroicons/react/24/solid";
 import {
   Dialog,
@@ -19,9 +19,16 @@ const INITIAL_EXPENSE: ExpenseDraft = {
 }
 
 function ExpenseForm() {
-  const { dispatch } = useBudgetContext()
+  const { state, dispatch, remainingBudget } = useBudgetContext()
   const [error, setError] = useState("")
   const [expense, setExpense] = useState(INITIAL_EXPENSE)
+  useEffect(() => {
+    if (state.editingId) {
+      const selectedExpense = state.expenses.find(expense => expense.id === state.editingId)
+      console.log({selectedExpense});
+      if (selectedExpense) setExpense(selectedExpense)
+    }
+  }, [state.editingId]);
   const handleChange = (e: ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
     const isNumberField = ["price"].includes(e.target.id)
     setExpense({
@@ -38,6 +45,17 @@ function ExpenseForm() {
       }, 1500);
       return
     }
+    const originalExpense = state.expenses.find(expense =>
+      expense.id === state.editingId
+    )
+    const availableBudget = remainingBudget + (originalExpense?.price ?? 0)
+    if (availableBudget < expense.price) {
+      setError("Fondo insuficientes para realizar este gasto")
+      setTimeout(() => {
+        setError("")
+      }, 1500);
+      return
+    }
     dispatch({ type: "SAVE_EXPENSE", payload: { expense }})
   }
   const disabledPreviuosDate = () => {
@@ -47,9 +65,10 @@ function ExpenseForm() {
     const year = date.getFullYear()
     return `${year}-${month}-${day}`
   }
+  const textLegend = `${state.editingId ? "Editar" : "Nuevo"} Gasto`
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
-      <legend className="font-bold uppercase text-3xl text-center border-b-4 border-b-blue-600 pb-2">Nuevo Gasto</legend>
+      <legend className="font-bold uppercase text-3xl text-center border-b-4 border-b-blue-600 pb-2">{textLegend}</legend>
       {error && <AlertMessage>{error}</AlertMessage>}
       <div className="flex flex-col gap-2">
         <label className="font-bold text-lg" htmlFor="name">Nombre</label>

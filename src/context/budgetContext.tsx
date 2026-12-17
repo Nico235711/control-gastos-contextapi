@@ -4,6 +4,8 @@ import { createContext, useEffect, useReducer, type ActionDispatch, type PropsWi
 type BudgetContextProps = {
   state: BudgetState
   dispatch: ActionDispatch<[action: BudgetActions]>
+  totalExpenses: number
+  remainingBudget: number
 };
 
 export const BudgetContext = createContext({} as BudgetContextProps);
@@ -16,10 +18,16 @@ export const BudgetProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     localStorage.setItem("expenses", JSON.stringify(state.expenses))
   }, [state.expenses]);
+  const totalExpenses = state.expenses.reduce(
+    (accu, expense) => accu + expense.price, 0
+  )
+  const remainingBudget = state.budget - totalExpenses
 
   const value = {
     state,
-    dispatch
+    dispatch,
+    totalExpenses,
+    remainingBudget
   }
   return (
     <BudgetContext value={value}>

@@ -1,4 +1,4 @@
-import type { ExpenseDraft, Expenses } from "@/types"
+import type { Category, ExpenseDraft, Expenses } from "@/types"
 
 export type BudgetActions = 
   | { type: "ADD_BUDGET", payload: { budget: number }}
@@ -6,12 +6,16 @@ export type BudgetActions =
   | { type: "CLOSE_MODAL" }
   | { type: "SAVE_EXPENSE", payload: { expense: ExpenseDraft } }
   | { type: "SET_EDITING_ID", payload: { id: Expenses["id"] } }
+  | { type: "REMOVE_EXPENSE", payload: { id: Expenses["id"] } }
+  | { type: "RESET_APP" }
+  | { type: "SET_SELECTED_CATEGORY", payload: { id: Category["id"] } }
 
 export type BudgetState = {
   budget: number
   modal: boolean
   expenses: Expenses[]
   editingId: string
+  selectedCategory: string
 }
 
 function getLocaStorageBudget() {
@@ -28,7 +32,8 @@ export const INITIAL_BUDGET_STATE: BudgetState = {
   budget: getLocaStorageBudget(),
   modal: false,
   expenses: getLocaStorageExpenses(),
-  editingId: ""
+  editingId: "",
+  selectedCategory: ""
 }
 
 export function budgetReducer(
@@ -50,26 +55,59 @@ export function budgetReducer(
   if (action.type === "CLOSE_MODAL") {
     return {
       ...state,
-      modal: false
+      modal: false,
+      editingId: ""
     }
   }
   if (action.type === "SAVE_EXPENSE") {
     let updatedExpenses: Expenses[]
-    const newExpense = {
-      ...action.payload.expense,
-      id: crypto.randomUUID()
+    if (state.editingId) {
+      updatedExpenses = state.expenses.map(expense => (
+        expense.id === state.editingId
+        ? {...expense, ...action.payload.expense}
+        : expense
+      ))
+    } else {
+      const newExpense = {
+        ...action.payload.expense,
+        id: crypto.randomUUID()
+      }
+      updatedExpenses = [...state.expenses, newExpense]
     }
-    updatedExpenses = [...state.expenses, newExpense]
     return {
       ...state,
       modal: false,
-      expenses: updatedExpenses
+      expenses: updatedExpenses,
+      editingId: ""
     }
   }
-  if (action.type ==="SET_EDITING_ID") {
+  if (action.type === "SET_EDITING_ID") {
     return {
       ...state,
-      editing: action.payload.id
+      editingId: action.payload.id,
+      modal: true
+    }
+  }
+  if (action.type === "REMOVE_EXPENSE") {
+    return {
+      ...state,
+      expenses: state.expenses.filter(expense =>
+        expense.id !== action.payload.id
+      )
+    }
+  }
+  if (action.type === "RESET_APP") {
+    return {
+      ...state,
+      expenses: [],
+      budget: 0,
+      selectedCategory: ""
+    }
+  }
+  if (action.type === "SET_SELECTED_CATEGORY") {
+    return {
+      ...state,
+      selectedCategory: action.payload.id
     }
   }
   return state

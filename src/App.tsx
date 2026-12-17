@@ -2,6 +2,7 @@ import { BudgetForm } from "@/components/BudgetForm";
 import { BudgetTracker } from "@/components/BudgetTracker";
 import { ExpenseList } from "@/components/ExpenseList";
 import ExpenseModal from "@/components/ExpenseModal";
+import { FilterExpense } from "@/components/FilterExpense";
 import { useBudgetContext } from "@/hooks/useBudgetContext";
 
 export function App() {
@@ -18,6 +19,7 @@ export function App() {
       {isValidBudget && (
         <main className="max-w-4xl mx-auto px-5">
           <ExpenseModal />
+          <FilterExpense />
           <ExpenseList />
         </main>
       )}
